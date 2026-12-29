@@ -45,7 +45,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 ```
 /
 ├── .github/workflows/
-│   ├── ci.yml              # Lint, format, test and build
+│   ├── ci.yml              # Lint, format, test, build and smoke test
 │   └── release.yml         # Zip + GitHub release on v* tags
 ├── public/
 │   ├── cover.webp
@@ -70,6 +70,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 │   ├── trace.ts            # Trace events that extensions do not get
 │   ├── transport.ts        # Puppeteer over chrome.debugger
 │   └── wcag.ts             # WCAG 2.2 category
+├── e2e/smoke.ts            # Smoke test of the built extension
 ├── vite/lighthouse.ts      # Plugin that bundles Lighthouse for a service worker
 ├── index.html              # Popup markup and credits
 ├── report.html             # Report markup and credits
@@ -90,6 +91,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 | `pnpm format`       | Format with Prettier                                      |
 | `pnpm format:check` | Check formatting                                          |
 | `pnpm test`         | Run Vitest                                                |
+| `pnpm smoke`        | Audit a page with `./dist` in Chrome (or `CHROME_PATH`)   |
 
 > You can also use `npm` or `bun` if you prefer.
 
