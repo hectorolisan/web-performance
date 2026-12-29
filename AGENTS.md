@@ -68,6 +68,8 @@ no metrics.
   each one draws the whole page screenshot, and printing never ended on long pages. Check changes with one on desktop.
 - **Manual review**: `review.ts` adds the controls to the rendered report. It is the only data on disk
   (`chrome.storage.local`, one key for each origin and path) and never changes the score.
+- **Compare**: `compare.ts` reads a JSON export chosen by the user. It is untrusted: `parsePrevious` copies only the
+  fields it needs, and they are shown as text.
 - **Private data**: every export goes through `redact.ts` unless the user unticks the checkbox. It is on again in each
   report. When adding an audit with free text of the page, add it to `FREE_TEXT`.
 - **Page data is untrusted**: `markdown.ts` writes it as code, and the renderer never uses it as markup.

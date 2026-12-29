@@ -46,7 +46,10 @@ function formatItems({ details }: Audit): string[] {
   return [...lines.slice(0, MAX_ITEMS), ...more].map((line) => `  - ${line}`);
 }
 
-const formatScore = (score: number | null) => (score === null ? "—" : String(Math.round(score * 100)));
+/** Whether an audit has something to fix. */
+export const isFailed = ({ score, scoreDisplayMode }: { score: number | null; scoreDisplayMode: string }) =>
+  !NOT_JUDGED.has(scoreDisplayMode) && (score ?? 0) < 0.9;
+export const formatScore = (score: number | null) => (score === null ? "—" : String(Math.round(score * 100)));
 const withValue = ({ title, displayValue }: Audit) => (displayValue ? `${title}: ${displayValue}` : title);
 
 /** The scores and what has to be fixed or checked by hand, for an issue or an AI assistant. */
@@ -70,10 +73,7 @@ export function toMarkdown(result: Result, device: string, review: Review = {}):
   ];
   for (const { title, refs } of categories) {
     const metrics = refs.filter(({ group }) => group === "metrics").map(({ audit }) => audit);
-    const failed = refs
-      .filter(({ audit, group }) => group !== "metrics" && !NOT_JUDGED.has(audit.scoreDisplayMode))
-      .map(({ audit }) => audit)
-      .filter(({ score }) => (score ?? 0) < 0.9);
+    const failed = refs.filter(({ audit, group }) => group !== "metrics" && isFailed(audit)).map(({ audit }) => audit);
     const manual = refs.filter(({ audit }) => audit.scoreDisplayMode === "manual");
 
     lines.push("", `## ${title}`, "");
