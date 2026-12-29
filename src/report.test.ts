@@ -37,7 +37,10 @@ beforeEach(() => {
   }));
   get.mockReset().mockResolvedValue({ "report:1": RUNNING });
   vi.stubGlobal("chrome", {
-    storage: { session: { get, onChanged: { addListener: (listener: typeof onChanged) => (onChanged = listener) } } },
+    storage: {
+      local: { get: async () => ({ "review:https://a.dev/": { "wcag-2-4-3": { status: "pass" } } }) },
+      session: { get, onChanged: { addListener: (listener: typeof onChanged) => (onChanged = listener) } },
+    },
   });
 });
 
@@ -51,7 +54,9 @@ it("follows the audit until the result, without inline styles", async () => {
   expect($("status").textContent).toBe("Cargando la página…");
 
   onChanged({
-    "report:1": { newValue: { ...RUNNING, status: "done", result: '{"text":"<b>100</b>","categories":{}}' } },
+    "report:1": {
+      newValue: { ...RUNNING, status: "done", result: '{"text":"<b>100</b>","categories":{},"audits":{}}' },
+    },
   });
   expect($("report").hidden).toBe(false);
   expect($("status").hidden).toBe(true);
@@ -76,6 +81,8 @@ it("downloads the report in each format", async () => {
   const result = { finalDisplayedUrl: "https://a.dev/?token=1", categories: {}, audits: {}, i18n };
   onChanged({ "report:1": { newValue: { ...RUNNING, status: "done", result: JSON.stringify(result) } } });
   expect($("export").hidden).toBe(false);
+  // the review is read from the storage
+  await new Promise((resolve) => setTimeout(resolve));
   $("json").click();
   $("markdown").click();
   expect(names).toEqual(["a.dev-mobile-1970-01-01.json", "a.dev-mobile-1970-01-01.md"]);
@@ -83,6 +90,7 @@ it("downloads the report in each format", async () => {
 
   const contents = () => Promise.all(createObjectURL.mock.calls.map(([blob]) => blob.text()));
   expect((await contents()).join()).not.toContain("token=1");
+  expect(JSON.parse((await contents())[0]!)).toMatchObject({ manualReview: { "wcag-2-4-3": { status: "pass" } } });
   $("redact").click();
   $("json").click();
   expect((await contents()).at(-1)).toContain("token=1");

@@ -1,4 +1,5 @@
 import type { Result } from "lighthouse";
+import { type Review, STATUSES } from "./review";
 
 type Audit = Result["audits"][string];
 interface Heading {
@@ -49,12 +50,12 @@ const formatScore = (score: number | null) => (score === null ? "—" : String(M
 const withValue = ({ title, displayValue }: Audit) => (displayValue ? `${title}: ${displayValue}` : title);
 
 /** The scores and what has to be fixed or checked by hand, for an issue or an AI assistant. */
-export function toMarkdown(result: Result, device: string): string {
+export function toMarkdown(result: Result, device: string, review: Review = {}): string {
   const categories = Object.values(result.categories).map((category) => ({
     ...category,
     refs: category.auditRefs.flatMap(({ id, group }) => {
       const audit = result.audits[id];
-      return audit && group !== "hidden" ? [{ audit, group }] : [];
+      return audit && group !== "hidden" ? [{ id, audit, group }] : [];
     }),
   }));
 
@@ -73,7 +74,7 @@ export function toMarkdown(result: Result, device: string): string {
       .filter(({ audit, group }) => group !== "metrics" && !NOT_JUDGED.has(audit.scoreDisplayMode))
       .map(({ audit }) => audit)
       .filter(({ score }) => (score ?? 0) < 0.9);
-    const manual = refs.filter(({ audit }) => audit.scoreDisplayMode === "manual").map(({ audit }) => audit);
+    const manual = refs.filter(({ audit }) => audit.scoreDisplayMode === "manual");
 
     lines.push("", `## ${title}`, "");
     if (metrics.length > 0) lines.push(...metrics.map((audit) => `- ${withValue(audit)}`), "");
@@ -85,7 +86,11 @@ export function toMarkdown(result: Result, device: string): string {
       );
       lines.push(...formatItems(audit));
     }
-    if (manual.length > 0) lines.push("", "Para revisar a mano:", "", ...manual.map((audit) => `- ${audit.title}`));
+    if (manual.length > 0) lines.push("", "Para revisar a mano:", "");
+    for (const { id, audit } of manual) {
+      const { status, note } = review[id] ?? {};
+      lines.push(`- ${audit.title}${status ? `: **${STATUSES[status]}**` : ""}${note ? `. ${oneLine(note)}` : ""}`);
+    }
   }
   return `${lines.join("\n")}\n`;
 }

@@ -5,6 +5,7 @@ import { element } from "./dom";
 import { toMarkdown } from "./markdown";
 import { createPdf } from "./pdf";
 import { redact } from "./redact";
+import { addReview, loadReview, type Review } from "./review";
 
 function render(result: Result) {
   document.adoptedStyleSheets = [];
@@ -51,15 +52,20 @@ export async function initReport() {
     const shown = render(structuredClone(result));
     container.replaceChildren(shown);
     container.hidden = false;
+    const review: Review = {};
+    void loadReview(report.url).then((saved) => {
+      Object.assign(review, saved);
+      addReview(shown, result, report.url, review);
+    });
 
     const date = new Date(report.startedAt).toISOString().slice(0, 10);
     const name = `${new URL(report.url).hostname}-${report.device}-${date}`;
     const hide = element("redact", HTMLInputElement);
     const toExport = () => (hide.checked ? redact(result) : result);
     element("json", HTMLButtonElement).onclick = () =>
-      download(`${name}.json`, "application/json", JSON.stringify(toExport(), null, 2));
+      download(`${name}.json`, "application/json", JSON.stringify({ ...toExport(), manualReview: review }, null, 2));
     element("markdown", HTMLButtonElement).onclick = () =>
-      download(`${name}.md`, "text/markdown", toMarkdown(toExport(), DEVICES[report.device]));
+      download(`${name}.md`, "text/markdown", toMarkdown(toExport(), DEVICES[report.device], review));
     const pdf = element("pdf", HTMLButtonElement);
     pdf.onclick = async () => {
       pdf.disabled = true;
@@ -70,7 +76,9 @@ export async function initReport() {
           // the PDF is a print of this page
           const redacted = redact(result);
           page.textContent = `${DEVICES[report.device]} · ${redacted.finalDisplayedUrl}`;
-          container.replaceChildren(render(redacted));
+          const print = render(structuredClone(redacted));
+          addReview(print, redacted, report.url, review);
+          container.replaceChildren(print);
         }
         download(`${name}.pdf`, "application/pdf", await createPdf());
       } catch {
