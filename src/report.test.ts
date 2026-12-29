@@ -14,6 +14,7 @@ vi.mock("lighthouse/report/renderer/api.js", () => ({
 
 type Changes = Record<string, { newValue?: Report }>;
 let onChanged: (changes: Changes) => void;
+let onTheme: (event: { matches: boolean }) => void;
 const get = vi.fn<(key: string) => Promise<Record<string, Report>>>();
 const $ = (id: string) => document.getElementById(id)!;
 const RUNNING: Report = {
@@ -28,6 +29,9 @@ beforeEach(() => {
   history.replaceState(null, "", "?id=1");
   document.documentElement.innerHTML = html;
   document.adoptedStyleSheets = [];
+  vi.stubGlobal("matchMedia", () => ({
+    addEventListener: (_: string, listener: typeof onTheme) => (onTheme = listener),
+  }));
   get.mockReset().mockResolvedValue({ "report:1": RUNNING });
   vi.stubGlobal("chrome", {
     storage: { session: { get, onChanged: { addListener: (listener: typeof onChanged) => (onChanged = listener) } } },
@@ -43,12 +47,35 @@ it("follows the audit until the result, without inline styles", async () => {
   onChanged({ "report:2": { newValue: { ...RUNNING, message: "Otra" } } });
   expect($("status").textContent).toBe("Cargando la página…");
 
-  onChanged({ "report:1": { newValue: { ...RUNNING, status: "done", result: '{"text":"<b>100</b>"}' } } });
+  onChanged({
+    "report:1": { newValue: { ...RUNNING, status: "done", result: '{"text":"<b>100</b>","categories":{}}' } },
+  });
   expect($("report").hidden).toBe(false);
   expect($("status").hidden).toBe(true);
   expect($("report").textContent).toBe("<b>100</b>");
   expect($("report").querySelector("style")).toBeNull();
   expect(document.adoptedStyleSheets).toHaveLength(1);
+
+  onTheme({ matches: true });
+  expect(document.querySelector("article")!.className).toBe("lh-dark");
+});
+
+it("downloads the report as JSON and Markdown", async () => {
+  const createObjectURL = vi.fn<(blob: Blob) => string>().mockReturnValue("blob:report");
+  Object.assign(URL, { createObjectURL, revokeObjectURL: () => {} });
+  const names: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  await initReport();
+  expect($("export").hidden).toBe(true);
+  const result = { finalDisplayedUrl: "https://a.dev/", categories: {}, audits: {} };
+  onChanged({ "report:1": { newValue: { ...RUNNING, status: "done", result: JSON.stringify(result) } } });
+  expect($("export").hidden).toBe(false);
+  $("json").click();
+  $("markdown").click();
+  expect(names).toEqual(["a.dev-mobile-1970-01-01.json", "a.dev-mobile-1970-01-01.md"]);
+  expect(createObjectURL.mock.calls.map(([{ type }]) => type)).toEqual(["application/json", "text/markdown"]);
 });
 
 it("shows errors and reports that are gone", async () => {

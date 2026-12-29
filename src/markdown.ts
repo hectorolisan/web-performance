@@ -1,0 +1,91 @@
+import type { Result } from "lighthouse";
+
+type Audit = Result["audits"][string];
+interface Heading {
+  key: string | null;
+  valueType: string;
+}
+
+const MAX_ITEMS = 20;
+const NOT_JUDGED = new Set(["informative", "manual", "notApplicable"]);
+
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** Text of the page as code, so that it cannot add Markdown of its own. */
+function toCode(text: string) {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map(({ length }) => length));
+  const fence = "`".repeat(longest + 1);
+  return longest > 0 ? `${fence} ${oneLine(text)} ${fence}` : `\`${oneLine(text)}\``;
+}
+
+function formatValue(value: unknown, valueType: string): string {
+  if (typeof value === "number") {
+    if (valueType === "bytes") return `${Math.round(value / 1024)} KiB`;
+    if (valueType === "ms" || valueType === "timespanMs") return `${Math.round(value)} ms`;
+    return String(Math.round(value * 1000) / 1000);
+  }
+  if (typeof value === "string") return value.trim() && toCode(value);
+  if (typeof value !== "object" || value === null) return "";
+  // nodes, source locations, links, code and nested numbers
+  const cell = value as { selector?: string; url?: string; line?: number; text?: string; value?: unknown };
+  if (cell.selector) return toCode(cell.selector);
+  if (cell.url) return toCode(cell.line === undefined ? cell.url : `${cell.url}:${cell.line + 1}`);
+  return formatValue(cell.text ?? cell.value, valueType);
+}
+
+function formatItems({ details }: Audit): string[] {
+  if (details?.type !== "table" && details?.type !== "opportunity") return [];
+  const headings = details.headings as Heading[];
+  const items = details.items as Record<string, unknown>[];
+  const lines = items
+    .map((item) => headings.map(({ key, valueType }) => (key ? formatValue(item[key], valueType) : "")))
+    .map((cells) => cells.filter(Boolean).join(" · "))
+    .filter(Boolean);
+  const more = lines.length > MAX_ITEMS ? [`… y ${lines.length - MAX_ITEMS} más`] : [];
+  return [...lines.slice(0, MAX_ITEMS), ...more].map((line) => `  - ${line}`);
+}
+
+const formatScore = (score: number | null) => (score === null ? "—" : String(Math.round(score * 100)));
+const withValue = ({ title, displayValue }: Audit) => (displayValue ? `${title}: ${displayValue}` : title);
+
+/** The scores and what has to be fixed or checked by hand, for an issue or an AI assistant. */
+export function toMarkdown(result: Result, device: string): string {
+  const categories = Object.values(result.categories).map((category) => ({
+    ...category,
+    refs: category.auditRefs.flatMap(({ id, group }) => {
+      const audit = result.audits[id];
+      return audit && group !== "hidden" ? [{ audit, group }] : [];
+    }),
+  }));
+
+  const lines = [
+    `# Informe de ${result.finalDisplayedUrl}`,
+    "",
+    `${device} · ${result.fetchTime} · Lighthouse ${result.lighthouseVersion}`,
+    "",
+    "| Categoría | Nota |",
+    "| --- | --- |",
+    ...categories.map(({ title, score }) => `| ${title} | ${formatScore(score)} |`),
+  ];
+  for (const { title, refs } of categories) {
+    const metrics = refs.filter(({ group }) => group === "metrics").map(({ audit }) => audit);
+    const failed = refs
+      .filter(({ audit, group }) => group !== "metrics" && !NOT_JUDGED.has(audit.scoreDisplayMode))
+      .map(({ audit }) => audit)
+      .filter(({ score }) => (score ?? 0) < 0.9);
+    const manual = refs.filter(({ audit }) => audit.scoreDisplayMode === "manual").map(({ audit }) => audit);
+
+    lines.push("", `## ${title}`, "");
+    if (metrics.length > 0) lines.push(...metrics.map((audit) => `- ${withValue(audit)}`), "");
+    if (failed.length === 0) lines.push("Sin problemas detectados.");
+    for (const audit of failed) {
+      lines.push(
+        `- **${withValue(audit)}**`,
+        `  ${oneLine(audit.errorMessage ?? audit.explanation ?? audit.description)}`,
+      );
+      lines.push(...formatItems(audit));
+    }
+    if (manual.length > 0) lines.push("", "Para revisar a mano:", "", ...manual.map((audit) => `- ${audit.title}`));
+  }
+  return `${lines.join("\n")}\n`;
+}

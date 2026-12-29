@@ -61,6 +61,10 @@ body {
   @apply font-sans;
 }
 
+@utility secondary-button {
+  @apply cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground;
+}
+
 @utility segment {
   @apply cursor-pointer rounded-md px-3 py-1.5 text-center text-xs font-medium transition-colors hover:bg-muted has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground;
 }
