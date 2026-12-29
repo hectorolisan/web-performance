@@ -25,3 +25,31 @@
 .lh-metric__value {
   font-family: "Geist Mono", ui-monospace, monospace;
 }
+
+@page {
+  size: A4;
+  margin: 12mm 0;
+}
+
+@media print {
+  :root {
+    --background: #fff;
+  }
+
+  .lh-category {
+    padding-bottom: 0;
+  }
+
+  /* what passes and the filters add almost empty pages */
+  .lh-clump--passed,
+  .lh-clump--notapplicable,
+  .lh-3p-filter,
+  footer {
+    display: none;
+  }
+
+  .lh-audit__header,
+  .lh-table tr {
+    break-inside: avoid;
+  }
+}

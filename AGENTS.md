@@ -62,6 +62,8 @@ no metrics.
 - Rendered with Lighthouse's own renderer. Its `<style>` elements become `adoptedStyleSheets`, because the CSP blocks
   inline styles. `report.css` maps its variables to our tokens.
 - The result is stored as a JSON string: `chrome.storage` sorts the keys of objects, and with them the categories.
+- **PDF**: `pdf.ts` attaches the debugger to the report tab and calls `Page.printToPDF`, in light mode and with every
+  problem open. `@media print` in `report.css` leaves out what passes.
 - **Page data is untrusted**: `markdown.ts` writes it as code, and the renderer never uses it as markup.
 
 ### Rest

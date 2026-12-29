@@ -17,7 +17,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 - **Lighthouse** — performance, accessibility, best practices and SEO, with its own scores and advice, in Spanish.
 - **GEO** — whether AI search engines and agents can read, understand and use the page: `robots.txt` rules for their crawlers, text that needs JavaScript, structured data, `llms.txt`, accessibility tree and WebMCP.
 - **WCAG 2.2** — the 55 criteria of levels A and AA, one by one: what fails and where, and what a person has to check.
-- **Export** — the full result as JSON, or the problems as Markdown for an issue or an AI assistant.
+- **Export** — the problems as a PDF to share or as Markdown for an issue or an AI assistant, and the full result as JSON.
 
 > [!IMPORTANT]
 > An automatic audit cannot prove WCAG conformance: most criteria need a person. W3C has no Spanish translation of WCAG 2.2, so the names of the criteria are our own.
@@ -27,11 +27,11 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 
 ## Permissions
 
-| Permission  | Why                                                                                           |
-| :---------- | :-------------------------------------------------------------------------------------------- |
-| `activeTab` | Know the address of the page where you open the popup                                         |
-| `debugger`  | Load and measure that page. Chrome warns that it can read any page; it is used only on demand |
-| `storage`   | Keep the last 5 reports until the browser closes                                              |
+| Permission  | Why                                                                                                                       |
+| :---------- | :------------------------------------------------------------------------------------------------------------------------ |
+| `activeTab` | Know the address of the page where you open the popup                                                                     |
+| `debugger`  | Load and measure that page, and save the report as PDF. Chrome warns that it can read any page; it is used only on demand |
+| `storage`   | Keep the last 5 reports until the browser closes                                                                          |
 
 ## Installation
 
@@ -59,6 +59,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 │   ├── main.ts             # Popup entry
 │   ├── markdown.ts         # Markdown export
 │   ├── node.ts             # Node globals that Lighthouse expects
+│   ├── pdf.ts              # PDF export
 │   ├── popup.ts            # Popup
 │   ├── report-main.ts      # Report entry
 │   ├── report.css          # Lighthouse report with our tokens

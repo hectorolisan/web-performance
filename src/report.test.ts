@@ -2,7 +2,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import html from "../report.html?raw";
 import type { Report } from "./audit";
+import { createPdf } from "./pdf";
 import { initReport } from "./report";
+
+vi.mock("./pdf", () => ({ createPdf: vi.fn<typeof createPdf>() }));
 
 vi.mock("lighthouse/report/renderer/api.js", () => ({
   renderReport: (result: { text: string }) => {
@@ -60,7 +63,7 @@ it("follows the audit until the result, without inline styles", async () => {
   expect(document.querySelector("article")!.className).toBe("lh-dark");
 });
 
-it("downloads the report as JSON and Markdown", async () => {
+it("downloads the report in each format", async () => {
   const createObjectURL = vi.fn<(blob: Blob) => string>().mockReturnValue("blob:report");
   Object.assign(URL, { createObjectURL, revokeObjectURL: () => {} });
   const names: string[] = [];
@@ -76,6 +79,14 @@ it("downloads the report as JSON and Markdown", async () => {
   $("markdown").click();
   expect(names).toEqual(["a.dev-mobile-1970-01-01.json", "a.dev-mobile-1970-01-01.md"]);
   expect(createObjectURL.mock.calls.map(([{ type }]) => type)).toEqual(["application/json", "text/markdown"]);
+
+  vi.mocked(createPdf).mockRejectedValueOnce(new Error("Detached")).mockResolvedValueOnce(new Uint8Array(1));
+  $("pdf").click();
+  await vi.waitFor(() => expect($("status").textContent).toContain("No se pudo crear el PDF"));
+  expect($("status").hidden).toBe(false);
+  $("pdf").click();
+  await vi.waitFor(() => expect(names.at(-1)).toBe("a.dev-mobile-1970-01-01.pdf"));
+  expect($("status").hidden).toBe(true);
 });
 
 it("shows errors and reports that are gone", async () => {

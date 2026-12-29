@@ -14,7 +14,8 @@
         <h1 class="text-lg">Web Performance</h1>
         <p id="page" class="truncate font-mono text-[11px] text-muted-foreground"></p>
       </div>
-      <div id="export" role="group" aria-label="Descargar informe" class="flex gap-2" hidden>
+      <div id="export" role="group" aria-label="Descargar informe" class="flex gap-2 print:hidden" hidden>
+        <button type="button" id="pdf" class="secondary-button">PDF</button>
         <button type="button" id="markdown" class="secondary-button">Markdown</button>
         <button type="button" id="json" class="secondary-button">JSON</button>
       </div>
