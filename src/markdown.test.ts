@@ -1,5 +1,6 @@
 import type { Result } from "lighthouse";
 import { expect, it } from "vitest";
+import type { Comparison } from "./compare";
 import { toMarkdown } from "./markdown";
 import type { Review } from "./review";
 
@@ -10,7 +11,12 @@ const audit = (scoreDisplayMode: string, score: number | null, more: object = {}
   score,
   ...more,
 });
-const report = (audits: Record<string, object>, groups: Record<string, string> = {}, review: Review = {}) =>
+const report = (
+  audits: Record<string, object>,
+  groups: Record<string, string> = {},
+  review: Review = {},
+  comparison?: Comparison,
+) =>
   toMarkdown(
     {
       finalDisplayedUrl: "https://a.dev/",
@@ -23,6 +29,7 @@ const report = (audits: Record<string, object>, groups: Record<string, string> =
     } as unknown as Result,
     "Mobile",
     review,
+    comparison,
   );
 
 it("lists the scores, the problems and what to check by hand", () => {
@@ -55,6 +62,25 @@ it("adds the manual review", () => {
     { hand: { status: "fail", note: "Salta\nel menú" }, next: { note: "Por mirar" } },
   );
   expect(markdown).toContain("- Orden del foco: **Falla**. Salta el menú\n- Teclado. Por mirar\n");
+});
+
+it("adds the comparison, with the values of the file as code", () => {
+  const comparison: Comparison = {
+    date: new Date("2026-01-02T10:00:00Z"),
+    warnings: ["El informe anterior es de otra página: `https://b.dev/`"],
+    scores: [{ title: "SEO", before: "50", after: "92", points: 42 }],
+    metrics: [{ title: "LCP", before: "[x](https://b.dev) |", after: "" }],
+    fixed: ["Título"],
+    broken: [],
+  };
+  const markdown = report({}, {}, {}, comparison);
+  expect(markdown).toContain("## Cambios desde el 2 de enero de 2026");
+  expect(markdown).toContain("> El informe anterior es de otra página: `https://b.dev/`");
+  expect(markdown).toContain("| SEO | `50` | 92 (+42) |");
+  expect(markdown).toContain("| LCP | `[x](https://b.dev)` | — |");
+  expect(markdown).toContain("Resueltos (1):\n\n- Título\n");
+  expect(markdown).not.toContain("Nuevos problemas");
+  expect(report({})).not.toContain("Cambios desde");
 });
 
 it("says that a category has no problems", () => {

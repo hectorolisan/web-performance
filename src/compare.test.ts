@@ -66,7 +66,7 @@ it("accepts an export without private data and warns when it is not comparable",
     lighthouseVersion: "12",
   };
   expect(run(report({}, other), current).warnings).toEqual([
-    "El informe anterior es de otra página: https://b.dev/",
+    "El informe anterior es de otra página: `https://b.dev/`",
     "El informe anterior es de Desktop, así que las notas no son comparables.",
     "El informe anterior es de otra versión de Lighthouse, que puede puntuar distinto.",
   ]);
@@ -80,6 +80,7 @@ it.each([
   JSON.stringify(report({}, { categories: {} })),
   JSON.stringify(report({}, { fetchTime: "ayer" })),
   JSON.stringify(report({}, { finalDisplayedUrl: 3 })),
+  JSON.stringify(report({}, { finalDisplayedUrl: "javascript:alert(1)" })),
 ])("rejects what is not a report: %s", (text) => {
   expect(() => parsePrevious(text)).toThrow();
 });

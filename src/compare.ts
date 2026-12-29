@@ -1,5 +1,5 @@
 import type { Result } from "lighthouse";
-import { DEVICES, isDevice } from "./audit";
+import { DEVICES, isDevice, isWebPage } from "./audit";
 import { formatScore, isFailed } from "./markdown";
 
 /** The largest report seen is under 4 MB. */
@@ -52,9 +52,11 @@ export function parsePrevious(text: string): Previous {
   const date = new Date(toText(report["fetchTime"]));
   const scores = listRecords(report["categories"]).map(([id, { score }]) => [id, toScore(score)] as const);
   if (Number.isNaN(date.getTime()) || scores.length === 0) throw new Error("Not a report");
+  const url = toText(report["finalDisplayedUrl"]);
+  if (!isWebPage(url)) throw new Error("Not a report of a web page");
   const settings = report["configSettings"];
   return {
-    page: toPage(toText(report["finalDisplayedUrl"])),
+    page: toPage(url),
     device: isRecord(settings) ? toText(settings["formFactor"]) : "",
     date,
     version: toText(report["lighthouseVersion"]),
@@ -73,7 +75,7 @@ export function compare(previous: Previous, current: Result): Comparison {
   const { formFactor } = current.configSettings;
   const warnings: string[] = [];
   if (previous.page !== toPage(current.finalDisplayedUrl ?? "")) {
-    warnings.push(`El informe anterior es de otra página: ${previous.page}`);
+    warnings.push(`El informe anterior es de otra página: \`${previous.page}\``);
   }
   if (previous.device !== formFactor) {
     const device = isDevice(previous.device) ? DEVICES[previous.device] : "otro dispositivo";
@@ -112,6 +114,9 @@ export function compare(previous: Previous, current: Result): Comparison {
   return comparison;
 }
 
+export const formatDay = (date: Date) => date.toLocaleString("es", { dateStyle: "long", timeStyle: "short" });
+export const formatPoints = (points: number) => `${points > 0 ? "+" : "−"}${Math.abs(points)}`;
+
 function create(tag: string, className: string, ...children: (Node | string)[]) {
   const node = document.createElement(tag);
   node.className = className;
@@ -133,7 +138,7 @@ function createTable(caption: string, changes: Change[]) {
     const now = create("td", "py-1 font-mono", after || "—");
     if (points) {
       const color = points > 0 ? "text-success" : "text-destructive";
-      now.append(" ", create("span", color, `${points > 0 ? "+" : "−"}${Math.abs(points)}`));
+      now.append(" ", create("span", color, formatPoints(points)));
     }
     return create("tr", "border-b", name, create("td", "py-1 pr-4 font-mono", before || "—"), now);
   });
@@ -148,9 +153,8 @@ function createList(title: string, items: string[]) {
 
 /** The comparison as page content. Titles of the file are never markup. */
 export function renderComparison({ date, warnings, scores, metrics, fixed, broken }: Comparison): Node[] {
-  const day = date.toLocaleString("es", { dateStyle: "long", timeStyle: "short" });
-  const nodes = [create("h2", "text-base", `Cambios desde el ${day}`)];
-  nodes.push(...warnings.map((warning) => create("p", "text-destructive", warning)));
+  const nodes = [create("h2", "text-base", `Cambios desde el ${formatDay(date)}`)];
+  nodes.push(...warnings.map((warning) => create("p", "text-destructive", warning.replaceAll("`", ""))));
   if (scores.length === 0) return [...nodes, create("p", "", "Los dos informes no tienen ninguna categoría en común.")];
   const tables = [createTable("Categoría", scores)];
   if (metrics.length > 0) tables.push(createTable("Métrica", metrics));

@@ -1,7 +1,7 @@
 import type { Result } from "lighthouse";
 import { renderReport } from "lighthouse/report/renderer/api.js";
 import { DEVICES, type Report, reportKey } from "./audit";
-import { compare, MAX_SIZE, parsePrevious, renderComparison } from "./compare";
+import { compare, type Comparison, MAX_SIZE, parsePrevious, renderComparison } from "./compare";
 import { element } from "./dom";
 import { toMarkdown } from "./markdown";
 import { createPdf } from "./pdf";
@@ -54,6 +54,7 @@ export async function initReport() {
     container.replaceChildren(shown);
     container.hidden = false;
     const review: Review = {};
+    let comparison: Comparison | undefined;
     void loadReview(report.url).then((saved) => {
       Object.assign(review, saved);
       addReview(shown, result, report.url, review);
@@ -64,9 +65,13 @@ export async function initReport() {
     const hide = element("redact", HTMLInputElement);
     const toExport = () => (hide.checked ? redact(result) : result);
     element("json", HTMLButtonElement).onclick = () =>
-      download(`${name}.json`, "application/json", JSON.stringify({ ...toExport(), manualReview: review }, null, 2));
+      download(
+        `${name}.json`,
+        "application/json",
+        JSON.stringify({ ...toExport(), manualReview: review, comparison }, null, 2),
+      );
     element("markdown", HTMLButtonElement).onclick = () =>
-      download(`${name}.md`, "text/markdown", toMarkdown(toExport(), DEVICES[report.device], review));
+      download(`${name}.md`, "text/markdown", toMarkdown(toExport(), DEVICES[report.device], review, comparison));
     const pdf = element("pdf", HTMLButtonElement);
     pdf.onclick = async () => {
       pdf.disabled = true;
@@ -95,15 +100,17 @@ export async function initReport() {
     previous.onchange = async () => {
       const file = previous.files?.[0];
       if (!file) return;
-      const comparison = element("comparison", HTMLElement);
+      const section = element("comparison", HTMLElement);
       status.hidden = true;
       try {
         if (file.size > MAX_SIZE) throw new Error("Too large");
-        comparison.replaceChildren(...renderComparison(compare(parsePrevious(await file.text()), result)));
-        comparison.hidden = false;
-        comparison.scrollIntoView();
+        comparison = compare(parsePrevious(await file.text()), result);
+        section.replaceChildren(...renderComparison(comparison));
+        section.hidden = false;
+        section.scrollIntoView();
       } catch {
-        comparison.hidden = true;
+        comparison = undefined;
+        section.hidden = true;
         status.textContent = "Ese archivo no es un informe. Elige un JSON descargado desde aquí o desde Lighthouse.";
         status.hidden = false;
       }
