@@ -40,6 +40,11 @@
     padding-bottom: 0;
   }
 
+  /* each one draws the screenshot of the whole page, and long pages never finish printing */
+  .lh-element-screenshot {
+    display: none;
+  }
+
   /* what passes and the filters add almost empty pages */
   .lh-clump--passed,
   .lh-clump--notapplicable,

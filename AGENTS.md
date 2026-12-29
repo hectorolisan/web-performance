@@ -63,7 +63,8 @@ no metrics.
   inline styles. `report.css` maps its variables to our tokens.
 - The result is stored as a JSON string: `chrome.storage` sorts the keys of objects, and with them the categories.
 - **PDF**: `pdf.ts` attaches the debugger to the report tab and calls `Page.printToPDF`, in light mode and with every
-  problem open. `@media print` in `report.css` leaves out what passes.
+  problem open. `@media print` in `report.css` leaves out what passes, and the thumbnails of the elements:
+  each one draws the whole page screenshot, and printing never ended on long pages. Check changes with one on desktop.
 - **Page data is untrusted**: `markdown.ts` writes it as code, and the renderer never uses it as markup.
 
 ### Rest
