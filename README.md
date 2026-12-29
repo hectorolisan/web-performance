@@ -19,6 +19,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 - **WCAG 2.2** — the 55 criteria of levels A and AA, one by one: what fails and where, and what a person has to check.
 - **Manual review** — a result and notes for each criterion that needs a person. They are kept for each page between audits, and go into every export as you wrote them.
 - **Export** — the problems as a PDF to share or as Markdown for an issue or an AI assistant, and the full result as JSON.
+- **Compare** — choose the JSON of a previous audit to see how scores and metrics changed, what is fixed and what is new. The file never leaves your computer.
 - **Private data** — by default, the downloads leave out the screenshots, the text of the page and the parameters of the URLs. Hosts and paths stay: check them before sharing a report. One checkbox exports everything.
 
 > [!IMPORTANT]
@@ -55,6 +56,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 ├── src/                    # Modules with logic have their *.test.ts next to them
 │   ├── audit.ts            # Options, validation and storage of the reports
 │   ├── background.ts       # Service worker: runs one audit at a time
+│   ├── compare.ts          # Changes since a previous report
 │   ├── dom.ts              # Typed access to elements
 │   ├── geo.ts              # GEO category
 │   ├── lighthouse.ts       # Lighthouse options and progress

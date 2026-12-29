@@ -1,6 +1,7 @@
 import type { Result } from "lighthouse";
 import { renderReport } from "lighthouse/report/renderer/api.js";
 import { DEVICES, type Report, reportKey } from "./audit";
+import { compare, MAX_SIZE, parsePrevious, renderComparison } from "./compare";
 import { element } from "./dom";
 import { toMarkdown } from "./markdown";
 import { createPdf } from "./pdf";
@@ -89,6 +90,25 @@ export async function initReport() {
         container.replaceChildren(shown);
         pdf.disabled = false;
       }
+    };
+    const previous = element("previous", HTMLInputElement);
+    previous.onchange = async () => {
+      const file = previous.files?.[0];
+      if (!file) return;
+      const comparison = element("comparison", HTMLElement);
+      status.hidden = true;
+      try {
+        if (file.size > MAX_SIZE) throw new Error("Too large");
+        comparison.replaceChildren(...renderComparison(compare(parsePrevious(await file.text()), result)));
+        comparison.hidden = false;
+        comparison.scrollIntoView();
+      } catch {
+        comparison.hidden = true;
+        status.textContent = "Ese archivo no es un informe. Elige un JSON descargado desde aquí o desde Lighthouse.";
+        status.hidden = false;
+      }
+      // choosing the same file again has to work
+      previous.value = "";
     };
     element("export", HTMLElement).hidden = false;
   };

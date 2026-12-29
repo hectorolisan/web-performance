@@ -112,6 +112,35 @@ it("downloads the report in each format", async () => {
   expect($("page").textContent).toBe("Mobile · https://a.dev/");
 });
 
+it("compares with the file the user chooses", async () => {
+  const saved = {
+    finalDisplayedUrl: "https://a.dev/",
+    fetchTime: "2026-01-02T10:00:00.000Z",
+    lighthouseVersion: "13.9.1",
+    configSettings: { formFactor: "mobile" },
+    categories: { seo: { title: "SEO", score: 1, auditRefs: [] } },
+    audits: {},
+  };
+  get.mockResolvedValue({ "report:1": { ...RUNNING, status: "done", result: JSON.stringify(saved) } });
+  await initReport();
+  const scrollIntoView = vi.fn<() => void>();
+  $("comparison").scrollIntoView = scrollIntoView;
+  const choose = (text: string) => {
+    Object.defineProperty($("previous"), "files", { configurable: true, value: [new File([text], "a.json")] });
+    $("previous").dispatchEvent(new Event("change"));
+  };
+
+  choose("{}");
+  await vi.waitFor(() => expect($("status").textContent).toContain("no es un informe"));
+  expect($("comparison").hidden).toBe(true);
+
+  choose(JSON.stringify({ ...saved, categories: { seo: { score: 0.4 } } }));
+  await vi.waitFor(() => expect($("comparison").hidden).toBe(false));
+  expect($("status").hidden).toBe(true);
+  expect($("comparison").textContent).toContain("+60");
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+});
+
 it("shows errors and reports that are gone", async () => {
   get.mockResolvedValue({ "report:1": { ...RUNNING, status: "failed", message: "Auditoría cancelada." } });
   await initReport();

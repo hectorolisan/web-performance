@@ -17,12 +17,19 @@
       <div
         id="export"
         role="group"
-        aria-label="Descargar informe"
+        aria-label="Comparar y descargar"
         class="flex flex-wrap items-center gap-2 print:hidden"
         hidden
       >
         <label
-          class="mr-2 flex cursor-pointer items-center gap-2 text-xs"
+          class="secondary-button focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground"
+          title="Compara este informe con el JSON de una auditoría anterior. El archivo no sale de tu equipo."
+        >
+          Comparar
+          <input type="file" id="previous" accept=".json,application/json" class="sr-only" />
+        </label>
+        <label
+          class="mx-2 flex cursor-pointer items-center gap-2 text-xs"
           title="Quita de la descarga las capturas, los textos de la página y los parámetros de las URLs. La ruta se mantiene."
         >
           <input type="checkbox" id="redact" checked class="accent-primary" />
@@ -36,6 +43,12 @@
 
     <main class="flex flex-1 flex-col">
       <p id="status" role="status" class="m-auto max-w-prose p-6 text-center text-sm text-muted-foreground"></p>
+      <section
+        id="comparison"
+        aria-label="Comparación"
+        class="mx-auto flex w-full max-w-240 flex-col gap-4 border-b p-6 text-sm"
+        hidden
+      ></section>
       <div id="report" hidden></div>
     </main>
 
