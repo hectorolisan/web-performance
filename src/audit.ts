@@ -8,6 +8,7 @@ export const CATEGORIES = {
   accessibility: "Accesibilidad",
   "best-practices": "Prácticas recomendadas",
   seo: "SEO",
+  wcag: "WCAG 2.2",
 } as const;
 export type Category = keyof typeof CATEGORIES;
 

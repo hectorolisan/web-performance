@@ -6,6 +6,7 @@ import log from "lighthouse/core/lib/lighthouse-logger.js";
 import { connect } from "puppeteer-core/lib/puppeteer/puppeteer-core-browser.js";
 import type { AuditRequest } from "./audit";
 import { connectTab } from "./transport";
+import { wcagConfig } from "./wcag";
 
 const DESKTOP: Flags = {
   formFactor: "desktop",
@@ -50,7 +51,10 @@ export async function runLighthouse(
       skipAudits: NOT_AVAILABLE,
       ...(device === "desktop" && DESKTOP),
     };
-    const result = await Promise.race([navigation(page, url, { flags }), detached]);
+    const result = await Promise.race([
+      navigation(page, url, { config: { extends: "lighthouse:default", ...wcagConfig }, flags }),
+      detached,
+    ]);
     if (!result) throw new Error("Lighthouse gave no result");
     return result.lhr;
   } finally {
