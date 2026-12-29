@@ -48,18 +48,34 @@ export function isAuditRequest(value: unknown): value is AuditRequest {
 }
 
 const PREFIX = "report:";
-/** Reports kept until the browser is closed. Each one takes about 0.5 MB, and there is room for 10 MB. */
+/** Reports kept until the browser is closed, if they fit: there is room for 10 MB and a long page can take over 3 MB. */
 const MAX_REPORTS = 5;
 
 export const reportKey = (id: string) => PREFIX + id;
 
+/** Keys of the reports, newest first. */
+async function listReports() {
+  return Object.entries(await chrome.storage.session.get<Record<string, Report>>())
+    .filter(([key]) => key.startsWith(PREFIX))
+    .toSorted(([, a], [, b]) => b.startedAt - a.startedAt)
+    .map(([key]) => key);
+}
+
+/** Saves a report, and removes the oldest ones if there is no room for it. */
 export async function saveReport(id: string, report: Report) {
-  await chrome.storage.session.set({ [reportKey(id)]: report });
+  const key = reportKey(id);
+  const old = (await listReports()).filter((other) => other !== key);
+  for (;;) {
+    try {
+      return await chrome.storage.session.set({ [key]: report });
+    } catch (error) {
+      const oldest = old.pop();
+      if (!oldest || !/quota/i.test(String(error))) throw error;
+      await chrome.storage.session.remove(oldest);
+    }
+  }
 }
 
 export async function removeOldReports() {
-  const reports = Object.entries(await chrome.storage.session.get<Record<string, Report>>())
-    .filter(([key]) => key.startsWith(PREFIX))
-    .toSorted(([, a], [, b]) => b.startedAt - a.startedAt);
-  await chrome.storage.session.remove(reports.slice(MAX_REPORTS - 1).map(([key]) => key));
+  await chrome.storage.session.remove((await listReports()).slice(MAX_REPORTS - 1));
 }

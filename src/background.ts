@@ -10,6 +10,7 @@ function explain(error: unknown) {
   if (/already attached/i.test(message))
     return "Otra herramienta está depurando esta pestaña. Ciérrala y prueba de nuevo.";
   if (/cannot (access|attach)/i.test(message)) return "El navegador no permite auditar esta página.";
+  if (/quota/i.test(message)) return "El informe es demasiado grande para guardarlo. Prueba con menos categorías.";
   return `No se pudo auditar la página. ${message}`;
 }
 
@@ -25,7 +26,8 @@ export async function audit(request: AuditRequest) {
   const save = (changes: Partial<Report>) => {
     Object.assign(report, changes);
     const copy = { ...report };
-    saved = saved.then(() => saveReport(id, copy));
+    // a step that could not be saved does not stop the next ones
+    saved = saved.catch(() => {}).then(() => saveReport(id, copy));
     return saved;
   };
 
@@ -39,10 +41,10 @@ export async function audit(request: AuditRequest) {
       windowId,
     });
     try {
-      const result = await runLighthouse(request, (message) => void save({ message }));
+      const result = await runLighthouse(request, (message) => void save({ message }).catch(() => {}));
       await save({ status: "done", message: "", result: JSON.stringify(result) });
     } catch (error) {
-      await save({ status: "failed", message: explain(error) });
+      await save({ status: "failed", message: explain(error), result: undefined });
     }
     // the user may have closed it
     if (reportTab !== undefined) await chrome.tabs.update(reportTab, { active: true }).catch(() => {});

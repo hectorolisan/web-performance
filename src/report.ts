@@ -32,7 +32,8 @@ export async function initReport() {
 
   const show = (report: Report | undefined) => {
     if (!report) {
-      status.textContent = "Este informe ya no existe. Los informes se borran al cerrar el navegador.";
+      status.textContent =
+        "Este informe ya no existe. Los informes se borran al cerrar el navegador o para dejar sitio a otros nuevos.";
       return;
     }
     element("page", HTMLElement).textContent = `${DEVICES[report.device]} · ${report.url}`;

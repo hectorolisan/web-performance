@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { type AuditRequest, isAuditRequest, removeOldReports } from "./audit";
+import { type AuditRequest, isAuditRequest, removeOldReports, type Report, saveReport } from "./audit";
 
 const REQUEST: AuditRequest = { tabId: 1, url: "https://a.dev/", device: "mobile", categories: ["seo"] };
 
@@ -24,4 +24,20 @@ it("leaves room for a new report and removes the oldest ones", async () => {
   vi.stubGlobal("chrome", { storage: { session: { get: async () => ({ ...reports, other: {} }), remove } } });
   await removeOldReports();
   expect(remove).toHaveBeenCalledWith(["report:2", "report:1"]);
+});
+
+it("makes room for a report by removing only the oldest ones it needs", async () => {
+  const stored: Record<string, { startedAt: number }> = { "report:a": { startedAt: 1 }, "report:b": { startedAt: 2 } };
+  const set = vi.fn<(items: object) => Promise<void>>(async (items) => {
+    if ("report:a" in stored) throw new Error("Session storage quota bytes exceeded. Values were not stored.");
+    Object.assign(stored, items);
+  });
+  const remove = async (key: string) => void delete stored[key];
+  vi.stubGlobal("chrome", { storage: { session: { get: async () => stored, set, remove } } });
+  await saveReport("new", { startedAt: 3 } as Report);
+  expect(Object.keys(stored)).toEqual(["report:b", "report:new"]);
+
+  set.mockRejectedValue(new Error("Session storage quota bytes exceeded."));
+  await expect(saveReport("huge", { startedAt: 4 } as Report)).rejects.toThrow("quota");
+  expect(stored).toEqual({});
 });

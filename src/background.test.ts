@@ -59,6 +59,18 @@ it.each([
   expect(saved.at(-1)).toMatchObject({ status: "failed", message: expect.stringContaining(text) });
 });
 
+it("ends with an explanation when the report does not fit", async () => {
+  run.mockResolvedValue({ audits: {} } as never);
+  vi.spyOn(chrome.storage.session, "set").mockImplementation(async (items: object) => {
+    const report = Object.values(items)[0] as Report;
+    if (report.result) throw new Error("Session storage quota bytes exceeded. Values were not stored.");
+    saved.push(report);
+  });
+  await audit(REQUEST);
+  expect(saved.at(-1)).toMatchObject({ status: "failed", message: expect.stringContaining("demasiado grande") });
+  vi.restoreAllMocks();
+});
+
 it("runs one audit at a time, and only for the extension itself", async () => {
   const respond = vi.fn<(value: object) => void>();
   const { promise, resolve } = Promise.withResolvers<never>();

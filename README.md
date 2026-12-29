@@ -31,7 +31,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 | :---------- | :------------------------------------------------------------------------------------------------------------------------ |
 | `activeTab` | Know the address of the page where you open the popup                                                                     |
 | `debugger`  | Load and measure that page, and save the report as PDF. Chrome warns that it can read any page; it is used only on demand |
-| `storage`   | Keep the last 5 reports until the browser closes                                                                          |
+| `storage`   | Keep up to 5 reports, fewer if they are large, until the browser closes                                                   |
 
 ## Installation
 
