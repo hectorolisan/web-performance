@@ -23,7 +23,7 @@ it("starts the audit with the chosen options, remembers them and closes", async 
   $('[value="seo"]').click();
   submit();
   await vi.waitFor(() => expect(close).toHaveBeenCalled());
-  const categories = ["performance", "accessibility", "best-practices", "wcag"];
+  const categories = ["performance", "accessibility", "best-practices", "geo", "wcag"];
   expect(sendMessage).toHaveBeenCalledWith({ tabId: 7, url: "https://a.dev/", device: "desktop", categories });
 
   document.documentElement.innerHTML = html;

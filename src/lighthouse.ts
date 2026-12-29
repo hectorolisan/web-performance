@@ -5,6 +5,7 @@ import { navigation } from "lighthouse/core/index.js";
 import log from "lighthouse/core/lib/lighthouse-logger.js";
 import { connect } from "puppeteer-core/lib/puppeteer/puppeteer-core-browser.js";
 import type { AuditRequest } from "./audit";
+import { geoConfig } from "./geo";
 import { connectTab } from "./transport";
 import { wcagConfig } from "./wcag";
 
@@ -17,6 +18,14 @@ const DESKTOP: Flags = {
 
 /** They need parts of the browser that chrome.debugger does not reach. None of them counts for the score. */
 const NOT_AVAILABLE = ["bf-cache", "script-treemap-data", "unused-javascript"];
+
+const CONFIG = {
+  extends: "lighthouse:default",
+  artifacts: [...geoConfig.artifacts, ...wcagConfig.artifacts],
+  audits: [...geoConfig.audits, ...wcagConfig.audits],
+  groups: { ...geoConfig.groups, ...wcagConfig.groups },
+  categories: { ...geoConfig.categories, ...wcagConfig.categories },
+};
 
 /** Start of the messages of Lighthouse that open each phase. */
 const STEPS = [
@@ -51,10 +60,7 @@ export async function runLighthouse(
       skipAudits: NOT_AVAILABLE,
       ...(device === "desktop" && DESKTOP),
     };
-    const result = await Promise.race([
-      navigation(page, url, { config: { extends: "lighthouse:default", ...wcagConfig }, flags }),
-      detached,
-    ]);
+    const result = await Promise.race([navigation(page, url, { config: CONFIG, flags }), detached]);
     if (!result) throw new Error("Lighthouse gave no result");
     return result.lhr;
   } finally {
