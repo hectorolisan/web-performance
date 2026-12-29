@@ -18,6 +18,14 @@ it("bundles every audit and gatherer under the name Lighthouse uses", () => {
   expect(code).not.toContain("canonical.d");
 });
 
+it("runs axe once for Accessibility and WCAG", () => {
+  const code = transform("core/gather/gatherers/accessibility.js");
+  expect(code).toContain("'wcag22aa'");
+  expect(code).toContain("doubts: axeResults.incomplete");
+  expect(code).not.toContain("'nested-interactive'");
+  expect(code).toContain("'duplicate-id': {enabled: false}");
+});
+
 it("gives modules a fixed location", () => {
   expect(transform("core/audits/bf-cache.js")).toContain('createIcuMessageFn("/lh/core/audits/bf-cache.js"');
   expect(transform("shared/root.js")).not.toContain("import.meta");

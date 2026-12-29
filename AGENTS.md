@@ -54,11 +54,10 @@ no metrics.
 `geo.ts` and `wcag.ts` export Lighthouse configs (gatherer + audits + category) that `lighthouse.ts` merges.
 
 - **WCAG**: one audit per criterion, matched to axe rules by tag (`wcag143` is 1.4.3). It fails on violations; anything
-  axe cannot decide, or has no rule for, is manual. Never claim conformance. The Spanish names are our own translation.
+  axe cannot decide, or has no rule for, is manual. Never claim conformance. The Spanish names are our own translation. It has no gatherer: `vite/lighthouse.ts` adds its rules to the axe run of Lighthouse, so that axe only runs once.
 - **GEO**: only blocking search crawlers fails; training crawlers are informative. Check the names of the crawlers in the
   documentation of each company before changing them.
-- **Functions for the page** (`runAxe`, `readPage`) run there in an isolated world: they only see their arguments and
-  their `deps`.
+- **Functions for the page** (`readPage`) run there in an isolated world: they only see their arguments and their `deps`.
 
 ### Report
 

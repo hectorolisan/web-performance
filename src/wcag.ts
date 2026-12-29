@@ -1,11 +1,7 @@
 import type { Artifacts, Config } from "lighthouse";
 import axeSpanish from "axe-core/locales/es.json";
 import { Audit } from "lighthouse/core/audits/audit.js";
-import BaseGatherer from "lighthouse/core/gather/base-gatherer.js";
-import { axeSource } from "lighthouse/core/lib/axe.js";
-import { pageFunctions } from "lighthouse/core/lib/page-functions.js";
 import type AuditTypes from "lighthouse/types/audit.js";
-import type GathererTypes from "lighthouse/types/gatherer.js";
 
 /**
  * Criteria of WCAG 2.2, levels A and AA: number, level, page of "Understanding WCAG 2.2" and name. W3C has no Spanish
@@ -77,66 +73,24 @@ export const CRITERIA = [
 const PRINCIPLES = { 1: "Perceptible", 2: "Operable", 3: "Comprensible", 4: "Robusto" };
 
 export interface Rule {
-  help: string;
+  id: string;
   /** such as wcag143, for 1.4.3 */
   tags: string[];
-  nodes: AuditTypes.Details.NodeValue[];
+  help?: string;
+  nodes: { node: Artifacts.NodeDetails }[];
 }
 
-export interface WcagArtifact {
+/** The artifact of Lighthouse with what vite/lighthouse.ts adds to it, so that axe only runs once. */
+export interface AxeArtifact {
   violations: Rule[];
   /** axe could not decide */
-  incomplete: Rule[];
-  passes: Rule[];
+  doubts: Rule[];
+  passes: Pick<Rule, "id" | "tags">[];
 }
 
-// both come from `deps`
-declare const axe: typeof import("axe-core");
-declare function getNodeDetails(element: Element): Omit<AuditTypes.Details.NodeValue, "type">;
-
-/** Runs inside the page: it can only use its arguments and what `deps` adds. */
-async function runAxe(locale: object): Promise<WcagArtifact> {
-  axe.configure({ locale, noHtml: true });
-  const scroll = { x: window.scrollX, y: window.scrollY };
-  const results = await axe.run(document, {
-    elementRef: true,
-    resultTypes: ["violations", "incomplete"],
-    runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
-    // off by default in axe
-    rules: { "target-size": { enabled: true }, "label-content-name-mismatch": { enabled: true } },
-  });
-  window.scrollTo(scroll.x, scroll.y);
-  // oxlint-disable-next-line unicorn/consistent-function-scoping -- the page only receives this function
-  const toRule = ({ help, tags, nodes }: import("axe-core").Result, withNodes: boolean) => ({
-    help,
-    tags,
-    // enough to find the problem without making the report too big
-    nodes: withNodes
-      ? nodes
-          .slice(0, 30)
-          .flatMap(({ element }) => (element ? [{ type: "node" as const, ...getNodeDetails(element) }] : []))
-      : [],
-  });
-  return {
-    violations: results.violations.map((result) => toRule(result, true)),
-    incomplete: results.incomplete.map((result) => toRule(result, true)),
-    passes: results.passes.map((result) => toRule(result, false)),
-  };
-}
-
-class WcagGatherer extends BaseGatherer {
-  override meta: GathererTypes.GathererMeta = { supportedModes: ["navigation"] };
-
-  override getArtifact({ driver }: GathererTypes.Context) {
-    const artifact = driver.executionContext.evaluate(runAxe, {
-      args: [axeSpanish],
-      useIsolation: true,
-      deps: [axeSource, pageFunctions.getNodeDetails],
-    });
-    // Lighthouse only has types for its own artifacts
-    return artifact as Promise<never>;
-  }
-}
+const HELP: Record<string, { help?: string } | undefined> = axeSpanish.rules;
+/** Enough to find the problem without making the report too big. */
+const MAX_NODES = 30;
 
 const toTable = (rules: Rule[]) =>
   Audit.makeTableDetails(
@@ -144,16 +98,22 @@ const toTable = (rules: Rule[]) =>
       { key: "node", valueType: "node", label: "Elemento" },
       { key: "help", valueType: "text", label: "Comprobación" },
     ],
-    rules.flatMap(({ help, nodes }) => nodes.map((node) => ({ node, help }))),
+    rules.flatMap(({ id, help, nodes }) =>
+      nodes
+        .slice(0, MAX_NODES)
+        .map(({ node }) => ({ node: Audit.makeNodeItem(node), help: HELP[id]?.help ?? help ?? id })),
+    ),
   );
 
-export function judge(number: string, { violations, incomplete, passes }: WcagArtifact): AuditTypes.Product {
+export function judge(number: string, { violations, doubts, passes }: AxeArtifact): AuditTypes.Product {
   const tag = `wcag${number.replaceAll(".", "")}`;
-  const about = (rules: Rule[]) => rules.filter(({ tags }) => tags.includes(tag));
+  // Lighthouse also runs experimental rules, but only for its own audits
+  const about = <T extends Pick<Rule, "tags">>(rules: T[]) =>
+    rules.filter(({ tags }) => tags.includes(tag) && !tags.includes("experimental"));
   const failed = about(violations);
   if (failed.length > 0) return { score: 0, details: toTable(failed) };
-  const doubts = about(incomplete);
-  if (doubts.length > 0) return { score: null, scoreDisplayMode: "manual", details: toTable(doubts) };
+  const undecided = about(doubts);
+  if (undecided.length > 0) return { score: null, scoreDisplayMode: "manual", details: toTable(undecided) };
   if (about(passes).length > 0) return { score: 1 };
   // no rule, or nothing on the page that the rules can check
   return { score: null, scoreDisplayMode: "manual" };
@@ -170,17 +130,16 @@ const createAudit = ([number, level, page, name]: (typeof CRITERIA)[number]) =>
         title,
         failureTitle: title,
         description: `Nivel ${level}. [Qué pide este criterio](https://www.w3.org/WAI/WCAG22/Understanding/${page}).`,
-        requiredArtifacts: ["Wcag" as keyof Artifacts],
+        requiredArtifacts: ["Accessibility"],
       };
     }
 
     static override audit(artifacts: Artifacts) {
-      return judge(number, (artifacts as unknown as { Wcag: WcagArtifact }).Wcag);
+      return judge(number, artifacts.Accessibility as unknown as AxeArtifact);
     }
   };
 
 export const wcagConfig = {
-  artifacts: [{ id: "Wcag", gatherer: { instance: new WcagGatherer() } }],
   audits: CRITERIA.map((criterion) => ({ implementation: createAudit(criterion) })),
   groups: Object.fromEntries(Object.entries(PRINCIPLES).map(([id, title]) => [`wcag-${id}`, { title }])),
   categories: {

@@ -81,6 +81,26 @@ const PATCHES: Record<string, (code: string) => string> = {
     );
     return replaceOnce(code, "/* BUILD_REPLACE_BUNDLED_MODULES */", `[${modules.join()}]`);
   },
+  // One run of axe for Accessibility and WCAG. What Lighthouse reads stays the same: "doubts" and the tags are for wcag.ts
+  "core/gather/gatherers/accessibility.js": (code) =>
+    [
+      ["'wcag2aa',", "'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa',"],
+      ["resultTypes: ['violations', 'inapplicable'],", "resultTypes: ['violations', 'inapplicable', 'incomplete'],"],
+      [
+        "incomplete: axeResults.incomplete.map(createAxeRuleResultArtifact),",
+        `incomplete: axeResults.incomplete.map((rule) => createAxeRuleResultArtifact({ ...rule, nodes: rule.nodes.slice(0, 1) })),
+        doubts: axeResults.incomplete.map((rule) => createAxeRuleResultArtifact({ ...rule, nodes: rule.nodes.slice(0, 30) })),`,
+      ],
+      [
+        "passes: axeResults.passes.map(result => ({id: result.id})),",
+        "passes: axeResults.passes.map(result => ({id: result.id, tags: result.tags})),",
+      ],
+      // rules without an audit in Lighthouse
+      ...["area-alt", "aria-braille-equivalent", "aria-tab-name", "blink", "frame-focusable-content", "marquee"]
+        .concat(["nested-interactive", "no-autoplay-audio", "role-img-alt", "scrollable-region-focusable"])
+        .concat(["server-side-image-map", "summary-name"])
+        .map((rule) => [`'${rule}': {enabled: false},`, ""]),
+    ].reduce((result, [search, value]) => replaceOnce(result, search!, value!), code),
   // the bundler renames these functions, and Lighthouse needs the original name to use them inside the page
   "core/lib/page-functions.js": (code) => `${code}
     for (const [value, fn] of Object.entries(pageFunctions)) {

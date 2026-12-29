@@ -21,7 +21,7 @@ const NOT_AVAILABLE = ["bf-cache", "script-treemap-data", "unused-javascript"];
 
 const CONFIG = {
   extends: "lighthouse:default",
-  artifacts: [...geoConfig.artifacts, ...wcagConfig.artifacts],
+  artifacts: geoConfig.artifacts,
   audits: [...geoConfig.audits, ...wcagConfig.audits],
   groups: { ...geoConfig.groups, ...wcagConfig.groups },
   categories: { ...geoConfig.categories, ...wcagConfig.categories },
