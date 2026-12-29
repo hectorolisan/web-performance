@@ -37,10 +37,26 @@ export async function connectTab(tabId: number) {
     tab.send(raw);
   }
 
+  /** When the user cancels from the browser bar or closes the tab. */
+  const { promise: detached, reject } = Promise.withResolvers<never>();
+  // it can reject when nobody is waiting any more
+  detached.catch(() => {});
+  const onDetach = (source: chrome.debugger.Debuggee, reason: string) => {
+    if (source.tabId !== tabId) return;
+    chrome.debugger.onDetach.removeListener(onDetach);
+    transport.onclose?.();
+    reject(new DetachedError(reason));
+  };
+  chrome.debugger.onDetach.addListener(onDetach);
+
   const receive = (message: object) => transport.onmessage?.(JSON.stringify(message));
 
   const transport: ConnectionTransport = {
-    close: () => tab.close(),
+    close() {
+      // it would keep the trace in memory
+      chrome.debugger.onDetach.removeListener(onDetach);
+      tab.close();
+    },
     send(raw) {
       const message = JSON.parse(raw) as Message;
       const { id, sessionId, method, params } = message;
@@ -83,19 +99,6 @@ export async function connectTab(tabId: number) {
       receive({ sessionId, method, params: { stream: TRACE } });
     } else transport.onmessage?.(raw);
   };
-
-  /** Rejects when the user cancels from the browser bar or closes the tab. */
-  const detached = new Promise<never>((_, reject) => {
-    const onDetach = (source: chrome.debugger.Debuggee, reason: string) => {
-      if (source.tabId !== tabId) return;
-      chrome.debugger.onDetach.removeListener(onDetach);
-      transport.onclose?.();
-      reject(new DetachedError(reason));
-    };
-    chrome.debugger.onDetach.addListener(onDetach);
-  });
-  // it can reject when nobody is waiting any more
-  detached.catch(() => {});
 
   return { transport, detached };
 }

@@ -74,6 +74,13 @@ it("answers what extensions cannot ask and sends the rest", async () => {
   expect(sendCommand.mock.lastCall?.[1]).toBe("Page.enable");
 });
 
+it("leaves no listener behind when it ends", async () => {
+  const { transport } = await connect();
+  expect(detaches.size).toBe(1);
+  transport.close();
+  expect(detaches.size).toBe(0);
+});
+
 it("reports that the user cancelled", async () => {
   const { transport, detached } = await connect();
   const onclose = vi.fn<() => void>();
