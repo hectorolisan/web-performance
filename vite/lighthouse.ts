@@ -18,7 +18,7 @@ const GATHERERS = ["", "/seo", "/dobetterweb", "/agentic"].map((folder) => `core
 const FOLDERS = Object.fromEntries(
   [...AUDITS, ...GATHERERS, "shared/localization/locales"].map((folder) => [
     `/lh/${folder}`,
-    readdirSync(join(ROOT, folder)),
+    readdirSync(join(ROOT, folder)).toSorted(),
   ]),
 );
 const inlineFile = (id: string) => readFileSync(requireFromLighthouse.resolve(id), "utf8");

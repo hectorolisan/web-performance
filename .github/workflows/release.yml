@@ -28,6 +28,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test
       - run: pnpm build
+      # Chrome comes with the runner
+      - run: xvfb-run pnpm smoke
       - name: Zip extension
         run: cp LICENSE dist/ && cd dist && zip -r "../web-performance-$TAG.zip" . -x cover.webp
       - name: Publish release

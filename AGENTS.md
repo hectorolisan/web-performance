@@ -17,8 +17,9 @@ pnpm is the package manager (`pnpm-lock.yaml` is committed; npm/bun also work).
 - `pnpm lint` — Oxlint
 - `pnpm format` / `pnpm format:check` — Prettier
 - `pnpm test` — Vitest, node environment by default; DOM tests opt into jsdom with `// @vitest-environment jsdom`
+- `pnpm smoke` — audits a long page with `./dist` in a real Chrome (`CHROME_PATH` for another browser). Build first
 
-CI: `.github/workflows/ci.yml` runs lint, format check, tests and build on PRs and `main`. Actions are pinned to a SHA.
+CI: `.github/workflows/ci.yml` runs lint, format check, tests, build and the smoke test on PRs and `main`. Actions are pinned to a SHA.
 No Dependabot: dependencies are updated by hand. `pnpm-workspace.yaml` sets `minimumReleaseAge: 1440` (no package
 published less than a day ago).
 
@@ -76,7 +77,7 @@ no metrics.
 - **CSP**: `public/manifest.json` only allows the extension's own files, plus `data:` images for the screenshots. No
   inline scripts or styles and no remote code.
 - **Licenses**: the build writes those of the bundled packages in `dist/licenses`.
-- **Tests** mock `chrome` and Lighthouse. After touching the engine, audit real pages by hand in Chrome and Brave.
+- **Tests** mock `chrome` and Lighthouse; `e2e/smoke.ts` covers what only fails in a browser. Keep it to one audit. After touching the engine, audit real pages by hand in Chrome and Brave.
 - **Icons**: PNG only, black rounded square with a white border like the other extensions. Chrome does not accept SVG or
   WebP.
 - **Design tokens**: same system as `web-font-color`, in `src/style.css`. Light/dark follows `prefers-color-scheme`. Use
