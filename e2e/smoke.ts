@@ -44,6 +44,7 @@ async function smoke(browser: Browser) {
   const [extension] = (await browser.extensions()).values();
   await page!.triggerExtensionAction(extension!);
   const popup = await (await browser.waitForTarget((target) => target.url().endsWith("/index.html"))).asPage();
+  await popup.waitForSelector("#audit:enabled");
   await popup.locator('.segment:has([value="desktop"])').click();
   // it closes the popup
   await popup.click("#audit").catch(() => {});
@@ -58,9 +59,16 @@ async function smoke(browser: Browser) {
 
   await report.click("#json");
   const json = String(await readDownload(".json"));
-  const { categories } = JSON.parse(json) as { categories: Record<string, { score: number | null }> };
+  const { categories, audits } = JSON.parse(json) as {
+    categories: Record<string, { score: number | null }>;
+    audits: Record<string, { errorMessage?: string }>;
+  };
+  const failures = Object.entries(audits).flatMap(([id, { errorMessage }]) =>
+    errorMessage ? [`${id}: ${errorMessage}`] : [],
+  );
   assert.deepEqual(Object.keys(categories), ["performance", "accessibility", "best-practices", "seo", "geo", "wcag"]);
-  for (const [id, { score }] of Object.entries(categories)) assert.notEqual(score, null, `${id} has no score`);
+  for (const [id, { score }] of Object.entries(categories))
+    assert.notEqual(score, null, `${id} has no score\n${failures.join("\n")}`);
   assert.ok(!json.includes("secreto"), "the export has private data");
 
   // with everything, which is the heavy one

@@ -44,6 +44,8 @@ no metrics.
   audits that need them.
 - **`trace.ts`**: extensions only get trace events of the page's process. The browser ones that Lighthouse needs
   (navigation start and screenshots) are rebuilt from `navigationStart` and a screencast.
+- **Blank page**: before the audit, `openBlankPage` opens an empty page of the same origin instead of `about:blank`. With
+  `about:blank` the page loads in a new process, and on slow computers the trace misses the start and has no metrics.
 - **Do not set `disableStorageReset`**: it also keeps the HTTP cache, and scores go up. The default already keeps
   cookies, `localStorage` and IndexedDB, so sessions survive.
 

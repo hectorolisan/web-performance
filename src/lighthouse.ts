@@ -3,7 +3,7 @@ import type { Flags, Result } from "lighthouse";
 import { screenEmulationMetrics, throttling, userAgents } from "lighthouse/core/config/constants.js";
 import { navigation } from "lighthouse/core/index.js";
 import log from "lighthouse/core/lib/lighthouse-logger.js";
-import { connect } from "puppeteer-core/lib/puppeteer/puppeteer-core-browser.js";
+import { connect, type HTTPRequest } from "puppeteer-core/lib/puppeteer/puppeteer-core-browser.js";
 import type { AuditRequest } from "./audit";
 import { geoConfig } from "./geo";
 import { connectTab } from "./transport";
@@ -26,6 +26,25 @@ const CONFIG = {
   groups: { ...geoConfig.groups, ...wcagConfig.groups },
   categories: { ...geoConfig.categories, ...wcagConfig.categories },
 };
+
+type Page = Awaited<ReturnType<Awaited<ReturnType<typeof connect>>["pages"]>>[number];
+
+const respondEmpty = (request: HTTPRequest) => void request.respond({ contentType: "text/html", body: "" });
+
+/**
+ * Empty page of the same origin, without asking the server. Lighthouse would use about:blank, and then the page loads in
+ * another process: Chrome adds it to the trace while it is already loading, and the start of the load can be missing.
+ */
+async function openBlankPage(page: Page, url: string) {
+  // a service worker would answer first
+  await page.setBypassServiceWorker(true);
+  page.on("request", respondEmpty);
+  await page.setRequestInterception(true);
+  await page.goto(new URL("/web-performance-blank", url).href);
+  await page.setRequestInterception(false);
+  page.off("request", respondEmpty);
+  await page.setBypassServiceWorker(false);
+}
 
 /** Start of the messages of Lighthouse that open each phase. */
 const STEPS = [
@@ -50,17 +69,21 @@ export async function runLighthouse(
   log.events.addListener("status", onStatus);
   const browser = await connect({ transport, defaultViewport: null });
   try {
-    // same class, but the two builds of Puppeteer declare it apart
-    const [page] = (await browser.pages()) as unknown as Parameters<typeof navigation>[0][];
+    const [page] = await browser.pages();
+    if (!page) throw new Error("The tab has no page");
+    await Promise.race([openBlankPage(page, url), detached]);
     const flags: Flags = {
       locale: "es",
       logLevel: "info",
       channel: "web-performance",
       onlyCategories: categories,
       skipAudits: NOT_AVAILABLE,
+      skipAboutBlank: true,
       ...(device === "desktop" && DESKTOP),
     };
-    const result = await Promise.race([navigation(page, url, { config: CONFIG, flags }), detached]);
+    // same class, but the two builds of Puppeteer declare it apart
+    const lighthousePage = page as unknown as Parameters<typeof navigation>[0];
+    const result = await Promise.race([navigation(lighthousePage, url, { config: CONFIG, flags }), detached]);
     if (!result) throw new Error("Lighthouse gave no result");
     return result.lhr;
   } finally {
