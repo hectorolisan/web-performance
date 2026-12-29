@@ -15,8 +15,12 @@
     "default_popup": "index.html",
     "default_title": "Auditar la página"
   },
-  "permissions": [],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["activeTab", "debugger", "storage"],
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
   }
 }

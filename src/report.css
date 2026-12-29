@@ -1,0 +1,27 @@
+/* Lighthouse report with the tokens of the extension */
+.lh-root.lh-vars {
+  --report-font-family: var(--font-sans, "Poppins"), system-ui, sans-serif;
+  --report-font-family-monospace: "Geist Mono", ui-monospace, monospace;
+  --report-background-color: var(--background);
+  --report-text-color: var(--foreground);
+  --report-text-color-secondary: var(--muted-foreground);
+  --report-border-color-secondary: var(--border);
+  --report-content-max-width: 60rem;
+  --sticky-header-background-color: var(--background);
+  --color-hover: var(--muted);
+  --env-item-background-color: var(--muted);
+  --table-higlight-background-color: var(--muted);
+  --table-group-header-background-color: var(--muted);
+  --table-group-header-text-color: var(--muted-foreground);
+  --snippet-background-color: var(--muted);
+}
+
+/* the summary with every score is already at the top */
+.lh-sticky-header {
+  display: none;
+}
+
+.lh-gauge__percentage,
+.lh-metric__value {
+  font-family: "Geist Mono", ui-monospace, monospace;
+}

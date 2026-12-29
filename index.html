@@ -11,9 +11,36 @@
     <header class="flex items-center gap-2">
       <img src="/icons/48.png" alt="" width="24" height="24" />
       <h1 class="flex-1 text-base">Web Performance</h1>
+      <button
+        id="audit"
+        type="submit"
+        form="options"
+        disabled
+        class="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+      >
+        Auditar
+      </button>
     </header>
 
-    <main></main>
+    <main class="flex flex-col gap-2">
+      <p id="status" role="status" class="truncate text-xs text-muted-foreground"></p>
+      <form id="options" class="flex flex-col gap-2">
+        <fieldset class="grid grid-cols-2 gap-1 rounded-xl border bg-card p-1.5 shadow-xs">
+          <legend class="sr-only">Dispositivo</legend>
+          <label class="segment"
+            ><input type="radio" name="device" value="mobile" class="sr-only" checked />Mobile</label
+          >
+          <label class="segment"><input type="radio" name="device" value="desktop" class="sr-only" />Desktop</label>
+        </fieldset>
+        <fieldset class="rounded-xl border bg-card p-1.5 shadow-xs">
+          <legend class="sr-only">Categorías</legend>
+          <div id="categories" class="grid grid-cols-2"></div>
+        </fieldset>
+      </form>
+      <p class="px-1.5 text-[11px] text-muted-foreground">
+        La página se recargará. Déjala a la vista hasta que termine.
+      </p>
+    </main>
 
     <footer
       class="flex flex-wrap items-center justify-center gap-1.5 border-t pt-2 font-mono text-[10px] text-muted-foreground"
