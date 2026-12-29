@@ -1,4 +1,5 @@
 import type { Result } from "lighthouse";
+import { type Change, type Comparison, formatDay, formatPoints } from "./compare";
 import { type Review, STATUSES } from "./review";
 
 type Audit = Result["audits"][string];
@@ -52,8 +53,28 @@ export const isFailed = ({ score, scoreDisplayMode }: { score: number | null; sc
 export const formatScore = (score: number | null) => (score === null ? "—" : String(Math.round(score * 100)));
 const withValue = ({ title, displayValue }: Audit) => (displayValue ? `${title}: ${displayValue}` : title);
 
+function formatChanges(name: string, changes: Change[]) {
+  if (changes.length === 0) return [];
+  const rows = changes.map(
+    ({ title, before, after, points }) =>
+      // the value before comes from a file
+      `| ${title} | ${before ? toCode(before.replaceAll("|", "")) : "—"} | ${after || "—"}${points ? ` (${formatPoints(points)})` : ""} |`,
+  );
+  return ["", `| ${name} | Antes | Ahora |`, "| --- | --- | --- |", ...rows];
+}
+
+const formatList = (name: string, titles: string[]) =>
+  titles.length > 0 ? ["", `${name} (${titles.length}):`, "", ...titles.map((title) => `- ${title}`)] : [];
+
+function formatComparison({ date, warnings, scores, metrics, fixed, broken }: Comparison) {
+  const lines = ["", `## Cambios desde el ${formatDay(date)}`, ...warnings.flatMap((warning) => ["", `> ${warning}`])];
+  if (scores.length === 0) return [...lines, "", "Los dos informes no tienen ninguna categoría en común."];
+  lines.push(...formatChanges("Categoría", scores), ...formatChanges("Métrica", metrics));
+  return [...lines, ...formatList("Resueltos", fixed), ...formatList("Nuevos problemas", broken)];
+}
+
 /** The scores and what has to be fixed or checked by hand, for an issue or an AI assistant. */
-export function toMarkdown(result: Result, device: string, review: Review = {}): string {
+export function toMarkdown(result: Result, device: string, review: Review = {}, comparison?: Comparison): string {
   const categories = Object.values(result.categories).map((category) => ({
     ...category,
     refs: category.auditRefs.flatMap(({ id, group }) => {
@@ -71,6 +92,7 @@ export function toMarkdown(result: Result, device: string, review: Review = {}):
     "| --- | --- |",
     ...categories.map(({ title, score }) => `| ${title} | ${formatScore(score)} |`),
   ];
+  if (comparison) lines.push(...formatComparison(comparison));
   for (const { title, refs } of categories) {
     const metrics = refs.filter(({ group }) => group === "metrics").map(({ audit }) => audit);
     const failed = refs.filter(({ audit, group }) => group !== "metrics" && isFailed(audit)).map(({ audit }) => audit);

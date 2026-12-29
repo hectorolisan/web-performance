@@ -120,6 +120,7 @@ it("compares with the file the user chooses", async () => {
     configSettings: { formFactor: "mobile" },
     categories: { seo: { title: "SEO", score: 1, auditRefs: [] } },
     audits: {},
+    i18n: { rendererFormattedStrings: {} },
   };
   get.mockResolvedValue({ "report:1": { ...RUNNING, status: "done", result: JSON.stringify(saved) } });
   await initReport();
@@ -139,6 +140,20 @@ it("compares with the file the user chooses", async () => {
   expect($("status").hidden).toBe(true);
   expect($("comparison").textContent).toContain("+60");
   expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  const createObjectURL = vi.fn<(blob: Blob) => string>().mockReturnValue("blob:report");
+  Object.assign(URL, { createObjectURL, revokeObjectURL: () => {} });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  $("json").click();
+  $("markdown").click();
+  const [json, markdown] = await Promise.all(createObjectURL.mock.calls.map(([blob]) => blob.text()));
+  expect(JSON.parse(json!)).toMatchObject({ comparison: { scores: [{ title: "SEO", points: 60 }] } });
+  expect(markdown).toContain("(+60)");
+
+  choose("{}");
+  await vi.waitFor(() => expect($("comparison").hidden).toBe(true));
+  $("json").click();
+  expect(JSON.parse(await createObjectURL.mock.lastCall![0].text())).not.toHaveProperty("comparison");
 });
 
 it("shows errors and reports that are gone", async () => {
