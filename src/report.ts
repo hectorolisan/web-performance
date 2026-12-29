@@ -3,6 +3,7 @@ import { renderReport } from "lighthouse/report/renderer/api.js";
 import { DEVICES, type Report, reportKey } from "./audit";
 import { element } from "./dom";
 import { toMarkdown } from "./markdown";
+import { createPdf } from "./pdf";
 
 function render(result: Result) {
   const report = renderReport(result, { omitTopbar: true, omitGlobalStyles: true, disableFireworks: true });
@@ -16,9 +17,9 @@ function render(result: Result) {
   return report;
 }
 
-function download(name: string, type: string, text: string) {
+function download(name: string, type: string, content: BlobPart) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.href = URL.createObjectURL(new Blob([content], { type }));
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
@@ -52,6 +53,18 @@ export async function initReport() {
     const name = `${new URL(report.url).hostname}-${report.device}-${date}`;
     element("json", HTMLButtonElement).onclick = () => download(`${name}.json`, "application/json", json);
     element("markdown", HTMLButtonElement).onclick = () => download(`${name}.md`, "text/markdown", markdown);
+    const pdf = element("pdf", HTMLButtonElement);
+    pdf.onclick = async () => {
+      pdf.disabled = true;
+      status.hidden = true;
+      try {
+        download(`${name}.pdf`, "application/pdf", await createPdf());
+      } catch {
+        status.textContent = "No se pudo crear el PDF. Inténtalo de nuevo sin cerrar la barra de aviso del navegador.";
+        status.hidden = false;
+      }
+      pdf.disabled = false;
+    };
     element("export", HTMLElement).hidden = false;
   };
 
