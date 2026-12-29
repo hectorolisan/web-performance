@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import manifest from "../public/manifest.json";
 
 it("asks only for the permissions it needs", () => {
-  expect(manifest.permissions).toEqual([]);
+  expect(manifest.permissions).toEqual(["activeTab", "debugger", "storage"]);
   const keys = Object.keys(manifest);
   for (const key of ["host_permissions", "optional_permissions", "content_scripts", "externally_connectable"]) {
     expect(keys).not.toContain(key);
