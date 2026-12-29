@@ -26,6 +26,54 @@
   font-family: "Geist Mono", ui-monospace, monospace;
 }
 
+/* manual review of the WCAG criteria */
+.review-progress,
+.review {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.review-progress {
+  justify-content: space-between;
+  min-height: 2.5rem;
+  color: var(--muted-foreground);
+}
+
+.review {
+  align-items: start;
+  margin: 0.5rem 0.75rem 1rem var(--audit-description-padding-left);
+
+  & select,
+  & textarea {
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
+  }
+
+  & textarea {
+    flex: 1;
+    field-sizing: content;
+    resize: none;
+  }
+}
+
+.review-status {
+  margin-left: 0.5rem;
+  color: var(--muted-foreground);
+
+  &[data-status="pass"] {
+    color: var(--color-pass-secondary);
+  }
+
+  &[data-status="fail"] {
+    color: var(--color-fail-secondary);
+  }
+}
+
 @page {
   size: A4;
   margin: 12mm 0;
@@ -49,6 +97,9 @@
   .lh-clump--passed,
   .lh-clump--notapplicable,
   .lh-3p-filter,
+  .review select,
+  .review textarea:placeholder-shown,
+  .review-progress button,
   footer {
     display: none;
   }
@@ -56,5 +107,10 @@
   .lh-audit__header,
   .lh-table tr {
     break-inside: avoid;
+  }
+
+  .review textarea {
+    padding: 0;
+    border: 0;
   }
 }

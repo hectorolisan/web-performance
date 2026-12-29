@@ -17,6 +17,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 - **Lighthouse** — performance, accessibility, best practices and SEO, with its own scores and advice, in Spanish.
 - **GEO** — whether AI search engines and agents can read, understand and use the page: `robots.txt` rules for their crawlers, text that needs JavaScript, structured data, `llms.txt`, accessibility tree and WebMCP.
 - **WCAG 2.2** — the 55 criteria of levels A and AA, one by one: what fails and where, and what a person has to check.
+- **Manual review** — a result and notes for each criterion that needs a person. They are kept for each page between audits, and go into every export as you wrote them.
 - **Export** — the problems as a PDF to share or as Markdown for an issue or an AI assistant, and the full result as JSON.
 - **Private data** — by default, the downloads leave out the screenshots, the text of the page and the parameters of the URLs. Hosts and paths stay: check them before sharing a report. One checkbox exports everything.
 
@@ -32,7 +33,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 | :---------- | :------------------------------------------------------------------------------------------------------------------------ |
 | `activeTab` | Know the address of the page where you open the popup                                                                     |
 | `debugger`  | Load and measure that page, and save the report as PDF. Chrome warns that it can read any page; it is used only on demand |
-| `storage`   | Keep up to 5 reports, fewer if they are large, until the browser closes                                                   |
+| `storage`   | Keep up to 5 reports, fewer if they are large, until the browser closes, and your manual reviews until you clear them     |
 
 ## Installation
 
@@ -66,6 +67,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 │   ├── report-main.ts      # Report entry
 │   ├── report.css          # Lighthouse report with our tokens
 │   ├── report.ts           # Progress, report and downloads
+│   ├── review.ts           # Manual review of the WCAG criteria
 │   ├── style.css           # Tailwind + design tokens
 │   ├── trace.ts            # Trace events that extensions do not get
 │   ├── transport.ts        # Puppeteer over chrome.debugger

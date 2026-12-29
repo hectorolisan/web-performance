@@ -1,6 +1,7 @@
 import type { Result } from "lighthouse";
 import { expect, it } from "vitest";
 import { toMarkdown } from "./markdown";
+import type { Review } from "./review";
 
 const audit = (scoreDisplayMode: string, score: number | null, more: object = {}) => ({
   title: "Título",
@@ -9,7 +10,7 @@ const audit = (scoreDisplayMode: string, score: number | null, more: object = {}
   score,
   ...more,
 });
-const report = (audits: Record<string, object>, groups: Record<string, string> = {}) =>
+const report = (audits: Record<string, object>, groups: Record<string, string> = {}, review: Review = {}) =>
   toMarkdown(
     {
       finalDisplayedUrl: "https://a.dev/",
@@ -21,6 +22,7 @@ const report = (audits: Record<string, object>, groups: Record<string, string> =
       audits,
     } as unknown as Result,
     "Mobile",
+    review,
   );
 
 it("lists the scores, the problems and what to check by hand", () => {
@@ -40,6 +42,19 @@ it("lists the scores, the problems and what to check by hand", () => {
   expect(markdown).toContain("- **Falta el título**\n  Por qué importa");
   expect(markdown).toContain("Para revisar a mano:\n\n- Orden del foco");
   expect(markdown).not.toMatch(/Bien|Dato|Oculta/);
+});
+
+it("adds the manual review", () => {
+  const audits = {
+    hand: audit("manual", null, { title: "Orden del foco" }),
+    next: audit("manual", null, { title: "Teclado" }),
+  };
+  const markdown = report(
+    audits,
+    {},
+    { hand: { status: "fail", note: "Salta\nel menú" }, next: { note: "Por mirar" } },
+  );
+  expect(markdown).toContain("- Orden del foco: **Falla**. Salta el menú\n- Teclado. Por mirar\n");
 });
 
 it("says that a category has no problems", () => {
