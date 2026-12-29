@@ -18,6 +18,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 - **GEO** — whether AI search engines and agents can read, understand and use the page: `robots.txt` rules for their crawlers, text that needs JavaScript, structured data, `llms.txt`, accessibility tree and WebMCP.
 - **WCAG 2.2** — the 55 criteria of levels A and AA, one by one: what fails and where, and what a person has to check.
 - **Export** — the problems as a PDF to share or as Markdown for an issue or an AI assistant, and the full result as JSON.
+- **Private data** — by default, the downloads leave out the screenshots, the text of the page and the parameters of the URLs. Hosts and paths stay: check them before sharing a report. One checkbox exports everything.
 
 > [!IMPORTANT]
 > An automatic audit cannot prove WCAG conformance: most criteria need a person. W3C has no Spanish translation of WCAG 2.2, so the names of the criteria are our own.
@@ -61,6 +62,7 @@ Chrome and Brave extension that audits any page with Lighthouse, on mobile and d
 │   ├── node.ts             # Node globals that Lighthouse expects
 │   ├── pdf.ts              # PDF export
 │   ├── popup.ts            # Popup
+│   ├── redact.ts           # Private data out of the exports
 │   ├── report-main.ts      # Report entry
 │   ├── report.css          # Lighthouse report with our tokens
 │   ├── report.ts           # Progress, report and downloads

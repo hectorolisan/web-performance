@@ -14,7 +14,20 @@
         <h1 class="text-lg">Web Performance</h1>
         <p id="page" class="truncate font-mono text-[11px] text-muted-foreground"></p>
       </div>
-      <div id="export" role="group" aria-label="Descargar informe" class="flex gap-2 print:hidden" hidden>
+      <div
+        id="export"
+        role="group"
+        aria-label="Descargar informe"
+        class="flex flex-wrap items-center gap-2 print:hidden"
+        hidden
+      >
+        <label
+          class="mr-2 flex cursor-pointer items-center gap-2 text-xs"
+          title="Quita de la descarga las capturas, los textos de la página y los parámetros de las URLs. La ruta se mantiene."
+        >
+          <input type="checkbox" id="redact" checked class="accent-primary" />
+          Ocultar datos sensibles
+        </label>
         <button type="button" id="pdf" class="secondary-button">PDF</button>
         <button type="button" id="markdown" class="secondary-button">Markdown</button>
         <button type="button" id="json" class="secondary-button">JSON</button>

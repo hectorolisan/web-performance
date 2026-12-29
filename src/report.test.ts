@@ -72,7 +72,8 @@ it("downloads the report in each format", async () => {
   });
   await initReport();
   expect($("export").hidden).toBe(true);
-  const result = { finalDisplayedUrl: "https://a.dev/", categories: {}, audits: {} };
+  const i18n = { rendererFormattedStrings: {} };
+  const result = { finalDisplayedUrl: "https://a.dev/?token=1", categories: {}, audits: {}, i18n };
   onChanged({ "report:1": { newValue: { ...RUNNING, status: "done", result: JSON.stringify(result) } } });
   expect($("export").hidden).toBe(false);
   $("json").click();
@@ -80,13 +81,27 @@ it("downloads the report in each format", async () => {
   expect(names).toEqual(["a.dev-mobile-1970-01-01.json", "a.dev-mobile-1970-01-01.md"]);
   expect(createObjectURL.mock.calls.map(([{ type }]) => type)).toEqual(["application/json", "text/markdown"]);
 
-  vi.mocked(createPdf).mockRejectedValueOnce(new Error("Detached")).mockResolvedValueOnce(new Uint8Array(1));
+  const contents = () => Promise.all(createObjectURL.mock.calls.map(([blob]) => blob.text()));
+  expect((await contents()).join()).not.toContain("token=1");
+  $("redact").click();
+  $("json").click();
+  expect((await contents()).at(-1)).toContain("token=1");
+  $("redact").click();
+
+  let printed = "";
+  const print = async () => {
+    printed = $("page").textContent;
+    return new Uint8Array(1);
+  };
+  vi.mocked(createPdf).mockRejectedValueOnce(new Error("Detached")).mockImplementationOnce(print);
   $("pdf").click();
   await vi.waitFor(() => expect($("status").textContent).toContain("No se pudo crear el PDF"));
   expect($("status").hidden).toBe(false);
   $("pdf").click();
   await vi.waitFor(() => expect(names.at(-1)).toBe("a.dev-mobile-1970-01-01.pdf"));
   expect($("status").hidden).toBe(true);
+  expect(printed).toBe("Mobile · https://a.dev/?…");
+  expect($("page").textContent).toBe("Mobile · https://a.dev/");
 });
 
 it("shows errors and reports that are gone", async () => {
