@@ -2,6 +2,7 @@ import type { Result } from "lighthouse";
 import { renderReport } from "lighthouse/report/renderer/api.js";
 import { DEVICES, type Report, reportKey } from "./audit";
 import { element } from "./dom";
+import { toMarkdown } from "./markdown";
 
 function render(result: Result) {
   const report = renderReport(result, { omitTopbar: true, omitGlobalStyles: true, disableFireworks: true });
@@ -13,6 +14,14 @@ function render(result: Result) {
     style.remove();
   }
   return report;
+}
+
+function download(name: string, type: string, text: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
 export async function initReport() {
@@ -32,10 +41,24 @@ export async function initReport() {
     }
     document.title = `${new URL(report.url).hostname} · Web Performance`;
     status.hidden = true;
-    container.replaceChildren(render(JSON.parse(report.result ?? "") as Result));
+    const result = JSON.parse(report.result ?? "") as Result;
+    // before rendering, which changes the result
+    const json = JSON.stringify(result, null, 2);
+    const markdown = toMarkdown(result, DEVICES[report.device]);
+    container.replaceChildren(render(result));
     container.hidden = false;
+
+    const date = new Date(report.startedAt).toISOString().slice(0, 10);
+    const name = `${new URL(report.url).hostname}-${report.device}-${date}`;
+    element("json", HTMLButtonElement).onclick = () => download(`${name}.json`, "application/json", json);
+    element("markdown", HTMLButtonElement).onclick = () => download(`${name}.md`, "text/markdown", markdown);
+    element("export", HTMLElement).hidden = false;
   };
 
+  // Lighthouse only looks at the theme when it renders
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ({ matches }) =>
+    container.firstElementChild?.classList.toggle("lh-dark", matches),
+  );
   chrome.storage.session.onChanged.addListener((changes) => {
     if (changes[key]) show(changes[key].newValue as Report | undefined);
   });
